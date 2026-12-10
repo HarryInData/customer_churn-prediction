@@ -8,7 +8,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix,classification_report
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report
-file_path=r"C:\Users\HP\Downloads\archive\WA_Fn-UseC_-Telco-Customer-Churn.csv"
+import argparse
+
+parser = argparse.ArgumentParser(description="Train Telco churn classifiers.")
+parser.add_argument("--csv", default="WA_Fn-UseC_-Telco-Customer-Churn.csv", help="Path to the Telco churn CSV")
+file_path = parser.parse_args().csv
 df=pd.read_csv(file_path)
 print(df.head(10))# top 10 data shown
 print(df.columns)# it will show all the column in the dataset
