@@ -20,7 +20,6 @@ print(df.shape)
 print(df.info())          # data types + non‑null counts by this
 print(df.isnull().sum())  # missing values per column
 df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce") #convert to numaric and if anu null value fill with NULL
-df["TotalCharges"].fillna(df["TotalCharges"].median(), inplace=True)#if null value fill the median etry into them
 print(df["Churn"].value_counts())#count the  churn value
 print(df["Churn"].value_counts(normalize=True) * 100)  # percentages the chun yes or No
 
@@ -58,18 +57,22 @@ print(df["Churn"].value_counts())
 X = df.drop("Churn", axis=1)
 y = df["Churn"]
 
-# Get dummy variables for all categorical columns
-X = pd.get_dummies(X, drop_first=True)
-
-print(X.shape)
-print(X.head())
-# assuming X and y already defined
 X_train, X_test, y_train, y_test = train_test_split(
     X, y,
     test_size=0.2,
     random_state=42,
     stratify=y
 )
+
+# Learn preprocessing from training data only.
+X_train = X_train.copy()
+X_test = X_test.copy()
+median = X_train["TotalCharges"].median()
+X_train["TotalCharges"] = X_train["TotalCharges"].fillna(median)
+X_test["TotalCharges"] = X_test["TotalCharges"].fillna(median)
+# Keep all dummy levels so unseen test categories map to all zeros.
+X_train = pd.get_dummies(X_train, drop_first=False)
+X_test = pd.get_dummies(X_test, drop_first=False).reindex(columns=X_train.columns, fill_value=0)
 
 model = LogisticRegression(max_iter=7000)
 model.fit(X_train, y_train)
@@ -83,7 +86,7 @@ print("Classification report:")
 print(classification_report(y_test, y_pred))
 
 
-feature_names = X.columns
+feature_names = X_train.columns
 coeffs = model.coef_[0]
 
 feature_importance = pd.DataFrame({
