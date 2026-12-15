@@ -9,6 +9,10 @@ from sklearn.metrics import confusion_matrix,classification_report
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report
 import argparse
+from sklearn.compose import ColumnTransformer, make_column_selector
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 parser = argparse.ArgumentParser(description="Train Telco churn classifiers.")
 parser.add_argument("--csv", default="WA_Fn-UseC_-Telco-Customer-Churn.csv", help="Path to the Telco churn CSV")
@@ -64,17 +68,23 @@ X_train, X_test, y_train, y_test = train_test_split(
     stratify=y
 )
 
-# Learn preprocessing from training data only.
-X_train = X_train.copy()
-X_test = X_test.copy()
-median = X_train["TotalCharges"].median()
-X_train["TotalCharges"] = X_train["TotalCharges"].fillna(median)
-X_test["TotalCharges"] = X_test["TotalCharges"].fillna(median)
-# Keep all dummy levels so unseen test categories map to all zeros.
-X_train = pd.get_dummies(X_train, drop_first=False)
-X_test = pd.get_dummies(X_test, drop_first=False).reindex(columns=X_train.columns, fill_value=0)
+# Fit all learned transformations exclusively on the training split.
+def make_preprocessor(scale_numeric=False):
+    numeric_steps = [("impute", SimpleImputer(strategy="median"))]
+    if scale_numeric:
+        numeric_steps.append(("scale", StandardScaler()))
+    return ColumnTransformer([
+        ("numeric", Pipeline(numeric_steps), make_column_selector(dtype_include=np.number)),
+        ("categorical", Pipeline([
+            ("impute", SimpleImputer(strategy="most_frequent")),
+            ("encode", OneHotEncoder(handle_unknown="ignore"))
+        ]), make_column_selector(dtype_exclude=np.number)),
+    ])
 
-model = LogisticRegression(max_iter=7000)
+model = Pipeline([
+    ("preprocess", make_preprocessor(scale_numeric=True)),
+    ("classifier", LogisticRegression(max_iter=7000)),
+])
 model.fit(X_train, y_train)
 
 y_pred = model.predict(X_test)
@@ -86,8 +96,8 @@ print("Classification report:")
 print(classification_report(y_test, y_pred))
 
 
-feature_names = X_train.columns
-coeffs = model.coef_[0]
+feature_names = model.named_steps["preprocess"].get_feature_names_out()
+coeffs = model.named_steps["classifier"].coef_[0]
 
 feature_importance = pd.DataFrame({
     "feature": feature_names,
@@ -96,11 +106,12 @@ feature_importance = pd.DataFrame({
 }).sort_values("abs_coef", ascending=False)
 
 print(feature_importance.head(15))
-rf = RandomForestClassifier(
-    n_estimators=200,
-    random_state=42,
-    class_weight="balanced"
-)
+rf = Pipeline([
+    ("preprocess", make_preprocessor()),
+    ("classifier", RandomForestClassifier(
+        n_estimators=200, random_state=42, class_weight="balanced"
+    )),
+])
 rf.fit(X_train, y_train)
 y_pred_rf = rf.predict(X_test)
 
