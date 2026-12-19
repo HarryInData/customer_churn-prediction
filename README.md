@@ -15,10 +15,13 @@ The script expects columns including `customerID`, `Churn` (Yes/No), `TotalCharg
 
 The script uses a stratified 80/20 split with random seed 42. It prints a confusion matrix and classification report for logistic regression and a classification report for random forest. Compare churn-class precision, recall and F1 rather than accuracy alone. The positive class is churn (`Yes` = 1).
 
-## Known limitations and next steps
+## Preprocessing
 
-- Median imputation and dummy encoding currently happen before the split. Move learned preprocessing into a scikit-learn pipeline fitted only on training data to prevent test-data leakage.
-- Scale numeric features for logistic regression before interpreting coefficient magnitudes.
+Each classifier fits its own preprocessing pipeline on the training partition only. Numeric features use median imputation and standardization; categorical features use most-frequent imputation and one-hot encoding that ignores unseen categories. The held-out test partition is transformed using the fitted pipeline, not used to estimate preprocessing parameters.
+
+Logistic regression coefficient magnitudes describe transformed features, not causal effects. Numeric coefficients are on a standardized scale; categorical coefficients correspond to encoded categories.
+
+## Known limitations and next steps
 - Make plotting optional for headless environments.
 - Use cross-validation on training data for model selection; reserve the test set for final evaluation.
 
