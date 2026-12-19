@@ -4,6 +4,10 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from joblib import PrintTime
 from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix,classification_report
 from sklearn.ensemble import RandomForestClassifier
@@ -20,7 +24,6 @@ print(df.shape)
 print(df.info())          # data types + non‑null counts by this
 print(df.isnull().sum())  # missing values per column
 df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce") #convert to numaric and if anu null value fill with NULL
-df["TotalCharges"].fillna(df["TotalCharges"].median(), inplace=True)#if null value fill the median etry into them
 print(df["Churn"].value_counts())#count the  churn value
 print(df["Churn"].value_counts(normalize=True) * 100)  # percentages the chun yes or No
 
@@ -58,12 +61,6 @@ print(df["Churn"].value_counts())
 X = df.drop("Churn", axis=1)
 y = df["Churn"]
 
-# Get dummy variables for all categorical columns
-X = pd.get_dummies(X, drop_first=True)
-
-print(X.shape)
-print(X.head())
-# assuming X and y already defined
 X_train, X_test, y_train, y_test = train_test_split(
     X, y,
     test_size=0.2,
@@ -71,7 +68,25 @@ X_train, X_test, y_train, y_test = train_test_split(
     stratify=y
 )
 
-model = LogisticRegression(max_iter=7000)
+numeric = X_train.select_dtypes(include="number").columns.tolist()
+categorical = X_train.select_dtypes(exclude="number").columns.tolist()
+
+def preprocessing():
+    return ColumnTransformer([
+        ("numeric", Pipeline([
+            ("impute", SimpleImputer(strategy="median")),
+            ("scale", StandardScaler()),
+        ]), numeric),
+        ("categorical", Pipeline([
+            ("impute", SimpleImputer(strategy="most_frequent")),
+            ("encode", OneHotEncoder(handle_unknown="ignore")),
+        ]), categorical),
+    ])
+
+model = Pipeline([
+    ("preprocess", preprocessing()),
+    ("classifier", LogisticRegression(max_iter=7000)),
+])
 model.fit(X_train, y_train)
 
 y_pred = model.predict(X_test)
@@ -83,8 +98,8 @@ print("Classification report:")
 print(classification_report(y_test, y_pred))
 
 
-feature_names = X.columns
-coeffs = model.coef_[0]
+feature_names = model.named_steps['preprocess'].get_feature_names_out()
+coeffs = model.named_steps['classifier'].coef_[0]
 
 feature_importance = pd.DataFrame({
     "feature": feature_names,
@@ -93,11 +108,12 @@ feature_importance = pd.DataFrame({
 }).sort_values("abs_coef", ascending=False)
 
 print(feature_importance.head(15))
-rf = RandomForestClassifier(
-    n_estimators=200,
-    random_state=42,
-    class_weight="balanced"
-)
+rf = Pipeline([
+    ('preprocess', preprocessing()),
+    ('classifier', RandomForestClassifier(
+        n_estimators=200, random_state=42, class_weight='balanced'
+    )),
+])
 rf.fit(X_train, y_train)
 y_pred_rf = rf.predict(X_test)
 
