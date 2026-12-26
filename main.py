@@ -16,7 +16,9 @@ import argparse
 
 parser = argparse.ArgumentParser(description="Train Telco churn classifiers.")
 parser.add_argument("--csv", default="WA_Fn-UseC_-Telco-Customer-Churn.csv", help="Path to the Telco churn CSV")
-file_path = parser.parse_args().csv
+parser.add_argument("--no-plots", action="store_true", help="Skip exploratory plots for headless runs")
+args = parser.parse_args()
+file_path = args.csv
 df=pd.read_csv(file_path)
 print(df.head(10))# top 10 data shown
 print(df.columns)# it will show all the column in the dataset
@@ -27,32 +29,34 @@ df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce") #convert
 print(df["Churn"].value_counts())#count the  churn value
 print(df["Churn"].value_counts(normalize=True) * 100)  # percentages the chun yes or No
 
-sns.countplot(x="Churn", data=df)
-plt.title("Churn Distribution")
-plt.show()
+if not args.no_plots:
+    sns.countplot(x="Churn", data=df)
+    plt.title("Churn Distribution")
+    plt.show()
 
-plt.figure(figsize=(6, 4))
-sns.countplot(data=df, x="Contract", hue="Churn")
-plt.title("Contract Type vs Churn")
-plt.xticks(rotation=15)
-plt.show()
+    plt.figure(figsize=(6, 4))
+    sns.countplot(data=df, x="Contract", hue="Churn")
+    plt.title("Contract Type vs Churn")
+    plt.xticks(rotation=15)
+    plt.show()
 
-# Tenure distribution by churn
-plt.figure(figsize=(8, 4))
-sns.histplot(data=df, x="tenure", hue="Churn", multiple="stack", bins=30)
-plt.title("Tenure distribution by Churn")
-plt.show()
+    # Tenure distribution by churn
+    plt.figure(figsize=(8, 4))
+    sns.histplot(data=df, x="tenure", hue="Churn", multiple="stack", bins=30)
+    plt.title("Tenure distribution by Churn")
+    plt.show()
 
-plt.figure(figsize=(6, 4))
-sns.countplot(data=df, x="Contract", hue="Churn")
-plt.title("Contract Type vs Churn")
-plt.xticks(rotation=15)
-plt.show()
+    plt.figure(figsize=(6, 4))
+    sns.countplot(data=df, x="Contract", hue="Churn")
+    plt.title("Contract Type vs Churn")
+    plt.xticks(rotation=15)
+    plt.show()
 
-plt.figure(figsize=(8, 4))
-sns.boxplot(data=df, x="Churn", y="MonthlyCharges")
-plt.title("Monthly Charges by Churn")
-plt.show()
+    plt.figure(figsize=(8, 4))
+    sns.boxplot(data=df, x="Churn", y="MonthlyCharges")
+    plt.title("Monthly Charges by Churn")
+    plt.show()
+
 # Drop ID column (not useful for prediction)
 df = df.drop("customerID", axis=1)
 df["Churn"] = df["Churn"].map({"No": 0, "Yes": 1})
