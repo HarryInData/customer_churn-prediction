@@ -2,27 +2,25 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-from joblib import PrintTime
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import confusion_matrix,classification_report
+from sklearn.metrics import confusion_matrix, classification_report
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import classification_report
 import argparse
 
 parser = argparse.ArgumentParser(description="Train Telco churn classifiers.")
 parser.add_argument("--csv", default="WA_Fn-UseC_-Telco-Customer-Churn.csv", help="Path to the Telco churn CSV")
 file_path = parser.parse_args().csv
-df=pd.read_csv(file_path)
-print(df.head(10))# top 10 data shown
-print(df.columns)# it will show all the column in the dataset
+df = pd.read_csv(file_path)
+print(df.head(10))  # top 10 data shown
+print(df.columns)  # it will show all the column in the dataset
 print(df.shape)
-print(df.info())          # data types + non‑null counts by this
+print(df.info())  # data types + non-null counts by this
 print(df.isnull().sum())  # missing values per column
-df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce") #convert to numaric and if anu null value fill with NULL
-df["TotalCharges"].fillna(df["TotalCharges"].median(), inplace=True)#if null value fill the median etry into them
-print(df["Churn"].value_counts())#count the  churn value
-print(df["Churn"].value_counts(normalize=True) * 100)  # percentages the chun yes or No
+df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")  # convert to numeric and coerce invalid values to NULL
+df["TotalCharges"].fillna(df["TotalCharges"].median(), inplace=True)  # fill missing values with the median
+print(df["Churn"].value_counts())  # count the churn value
+print(df["Churn"].value_counts(normalize=True) * 100)  # percentages the churn yes or No
 
 sns.countplot(x="Churn", data=df)
 plt.title("Churn Distribution")
@@ -65,7 +63,8 @@ print(X.shape)
 print(X.head())
 # assuming X and y already defined
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y,
+    X,
+    y,
     test_size=0.2,
     random_state=42,
     stratify=y
