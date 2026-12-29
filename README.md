@@ -5,7 +5,7 @@ An exploratory Telco customer churn classification experiment comparing logistic
 ## Run locally
 
 1. Create a Python virtual environment (`python -m venv .venv`) and activate it.
-2. Install dependencies: `python -m pip install pandas numpy matplotlib seaborn scikit-learn joblib`.
+2. Install dependencies: `python -m pip install pandas numpy matplotlib seaborn scikit-learn`.
 3. Obtain the Telco Customer Churn CSV (`WA_Fn-UseC_-Telco-Customer-Churn.csv`) from an authorized dataset source. The dataset is not supplied by the training script.
 4. Run `python main.py --csv /path/to/dataset.csv` (quote paths containing spaces). If the CSV has the default filename and is in the working directory, `python main.py` also works. Use `python main.py --help` to inspect the argument. Close each plot window to continue.
 
