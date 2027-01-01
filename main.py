@@ -14,6 +14,35 @@ parser = argparse.ArgumentParser(description="Train Telco churn classifiers.")
 parser.add_argument("--csv", default="WA_Fn-UseC_-Telco-Customer-Churn.csv", help="Path to the Telco churn CSV")
 file_path = parser.parse_args().csv
 df=pd.read_csv(file_path)
+
+# Fail early with an actionable message when the input is not the expected dataset.
+required_columns = {
+    "customerID",
+    "Churn",
+    "TotalCharges",
+    "MonthlyCharges",
+    "Contract",
+    "tenure",
+}
+missing_columns = sorted(required_columns.difference(df.columns))
+if missing_columns:
+    raise ValueError(
+        "The input CSV is missing required columns: "
+        + ", ".join(missing_columns)
+    )
+
+if df.empty:
+    raise ValueError("The input CSV contains no customer records.")
+
+allowed_churn_labels = {"No", "Yes"}
+observed_churn_labels = set(df["Churn"].dropna().unique())
+unexpected_churn_labels = sorted(observed_churn_labels - allowed_churn_labels)
+if df["Churn"].isna().any() or unexpected_churn_labels:
+    raise ValueError(
+        "The 'Churn' column must contain only 'Yes' or 'No' values; "
+        f"unexpected labels: {unexpected_churn_labels}"
+    )
+
 print(df.head(10))# top 10 data shown
 print(df.columns)# it will show all the column in the dataset
 print(df.shape)
